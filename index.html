@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎇🍾Reveillon Em Familia!</title>
+  
+  <!-- SDKs do Firebase (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #0b3d2c 0%, #146c4e 100%);
+      min-height: 100vh;
+      padding: 20px 15px;
+      color: #1f2937;
+    }
+    .container { max-width: 600px; margin: 0 auto; }
+    
+    header { text-align: center; color: #fff; margin-bottom: 24px; }
+    header h1 { font-size: 1.8rem; margin-bottom: 6px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    header p { opacity: 0.92; font-size: 1rem; }
+
+    .aviso {
+      background: #e0f2fe;
+      border-left: 4px solid #0284c7;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      color: #0c4a6e;
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    h2 { font-size: 1.2rem; color: #0f4d38; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    h3 { font-size: 1rem; color: #374151; margin: 14px 0 10px; }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: #16805c; }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    @media (max-width: 480px) {
+      .items-grid { grid-template-columns: 1fr; }
+    }
+
+    .item-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      background: #f1f8f5;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .item-option:hover { background: #dcf1e7; }
+    .item-option.selected { background: #c2ebd6; border-color: #16805c; font-weight: 600; color: #0b3d2c; }
+    .item-option input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #16805c;
+      cursor: pointer;
+    }
+
+    .quantidade-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 14px;
+      border-radius: 10px;
+      margin: 12px 0 16px;
+      display: none;
+    }
+    .quantidade-box.visivel { display: block; }
+    .quantidade-box label { display: block; font-weight: 600; color: #065f46; margin-bottom: 8px; font-size: 0.95rem; }
+    .quantidade-box select { margin-bottom: 0; }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.99); opacity: 0.9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary { background: linear-gradient(135deg, #16805c, #1ea375); color: #fff; margin-top: 4px; }
+    .btn-whatsapp { background: #25D366; color: #fff; margin-top: 10px; }
+    .btn-admin { background: linear-gradient(135deg, #6b21a8, #7e22ce); color: #fff; margin-top: 8px; }
+    .btn-clear { background: #dc2626; color: #fff; margin-top: 8px; }
+    .btn-outline { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; margin-top: 10px; }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      min-height: 20px;
+      font-weight: 500;
+    }
+    .status-msg.ok { color: #15803d; }
+    .status-msg.erro { color: #dc2626; }
+
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .admin-header h2 { color: #6b21a8; margin-bottom: 0; }
+    .badge { background: #64748b; color: #fff; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    .badge.online { background: #16a34a; }
+
+    .resumo-box {
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .resumo-box h4 { color: #5b21b6; font-size: 0.95rem; margin-bottom: 8px; }
+    .resumo-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .resumo-tag { background: #ede9fe; color: #5b21b6; padding: 4px 9px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; }
+
+    .pessoa-block {
+      padding: 14px;
+      background: #f8fafc;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      border-left: 4px solid #16805c;
+      position: relative;
+    }
+    .pessoa-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .pessoa-nome { font-weight: 700; color: #0f4d38; font-size: 1.05rem; }
+    .btn-remover-pessoa {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      width: auto;
+      cursor: pointer;
+    }
+    .pessoa-itens { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-item { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 14px; font-size: 0.88rem; }
+    .tag-item.destaque { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-weight: 600; }
+
+    .divider { height: 1px; background: #e2e8f0; margin: 18px 0; }
+    .empty { text-align: center; padding: 25px 15px; color: #6b7280; font-size: 0.95rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎇🍾 Reveillon Em Familia</h1>
+      <p>Juntos organizando nossa Virada!</p>
+    </header>
+
+    <div class="aviso">
+      💡 <strong>Como usar:</strong> Digite seu nome → marque o que você vai levar → clique em <strong>Salvar Minha Escolha</strong>!
+    </div>
+    
+<div class="aviso">
+      ⚠️ <strong>informativo:</strong> Para um Churrasco farto cada pessoa levar pelo menos 1kg de intens necesserio para o Churrasco!</strong>!
+    </div>
+
+    <!-- FORMULÁRIO DO PARTICIPANTE -->
+    <div class="card">
+      <h2>✍️ Minha Contribuição</h2>
+      <input type="text" id="inputNome" placeholder="Digite seu nome completo" autocomplete="name">
+      
+      <h3>Itens da Ceia:</h3>
+      <div class="items-grid" id="itensContainer"></div>
+      
+      <div class="quantidade-box" id="refriQuantidadeBox">
+        <label for="selectQtdRefri">🥤 Quantidade de refrigerante:</label>
+        <select id="selectQtdRefri">
+          <option value="">Selecione uma opção...</option>
+          <option value="1 garrafa de 1L">1 garrafa de 1L</option>
+          <option value="2 garrafas de 1L">2 garrafas de 1L</option>
+          <option value="1 garrafa de 1,5L">1 garrafa de 1,5L</option>
+          <option value="2 garrafas de 1,5L">2 garrafas de 1,5L</option>
+          <option value="1 garrafa de 2L">1 garrafa de 2L</option>
+          <option value="2 garrafas de 2L">2 garrafas de 2L</option>
+          <option value="3 garrafas de 2L">3 garrafas de 2L</option>
+          <option value="Mais de 3 garrafas de 2L">Mais de 3 garrafas de 2L</option>
+        </select>
+      </div>
+      
+      <button type="button" class="btn-primary" id="btnSalvar">💾 Salvar Minha Escolha</button>
+      <div class="status-msg" id="statusUsuario"></div>
+    </div>
+
+    <!-- ÁREA DO ADMINISTRADOR -->
+    <div class="card">
+      <div class="admin-header">
+        <h2>🔒 Área do Administrador</h2>
+        <span class="badge" id="badgeAdmin">Desconectado</span>
+      </div>
+      
+      <div id="loginAdmin">
+        <input type="password" id="inputSenhaAdmin" placeholder="Digite a senha de administração">
+        <button type="button" class="btn-admin" id="btnEntrarAdmin">🔑 Entrar como Administrador</button>
+      </div>
+      
+      <div id="painelAdmin" class="hidden">
+        <div class="status-msg ok" id="statusAdminSync" style="margin-top:0; margin-bottom:12px;"></div>
+        
+        <div class="resumo-box" id="resumoContainer">
+          <h4>📊 Resumo Geral dos Itens:</h4>
+          <div class="resumo-tags" id="resumoTags"></div>
+        </div>
+
+        <h3 style="color:#6b21a8;">📋 Lista por Pessoa</h3>
+        <div id="listaCompleta">
+          <div class="empty">Carregando contribuições...</div>
+        </div>
+        
+        <div class="divider"></div>
+        
+        <button type="button" class="btn-whatsapp" id="btnWhatsApp">📲 ENVIAR LISTA NO WHATSAPP</button>
+        <button type="button" class="btn-admin" id="btnCopiar">📋 Copiar Lista</button>
+        <button type="button" class="btn-clear" id="btnLimparTudo">⚠️ Limpar Tudo</button>
+        <button type="button" class="btn-outline" id="btnSairAdmin">Sair do Painel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURAÇÃO DO FIREBASE
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyADUuMYnkSeWbBPX6INsPEc7b1IiFtQNlo",
+      authDomain: "ceia-natal-32fee.firebaseapp.com",
+      projectId: "ceia-natal-32fee",
+      storageBucket: "ceia-natal-32fee.firebasestorage.app",
+      messagingSenderId: "291220419322",
+      appId: "1:291220419322:web:15ac186e88553404680f43"
+    };
+
+    const SENHA_ADMIN = "ceia2026";
+    const COLECAO = "contribuicoes";
+    const ITEM_REFRIGERANTE = "Refrigerante";
+
+    const ITENS_CEIA = [
+      "creme de camarão", "Arroz Agréga", "Farofa", "Salpicão de frango", "Frango assado",
+      "Salada maionese", "Salada verde",
+      "Vinagrete", "pavê", "pudim", "Refrigerante", "Sobremesa", "Arroz Branco"
+    ];
+
+    // Inicializa Firebase com tratamento de erro
+    let db = null;
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.firestore();
+    } catch (e) {
+      console.error("Erro ao inicializar Firebase:", e);
+      alert("Erro crítico ao conectar com o Firebase: " + e.message);
+    }
+
+    // Estado da aplicação
+    let minhaLista = [];
+    let adminLogado = false;
+    let dadosAtuais = [];
+
+    // Gera ou recupera ID único do dispositivo
+    let idUsuario = localStorage.getItem('idUsuario');
+    if (!idUsuario) {
+      idUsuario = 'usr_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+      localStorage.setItem('idUsuario', idUsuario);
+    }
+
+    // Elementos do DOM
+    const elNome = document.getElementById('inputNome');
+    const elItensContainer = document.getElementById('itensContainer');
+    const elRefriBox = document.getElementById('refriQuantidadeBox');
+    const elQtdRefri = document.getElementById('selectQtdRefri');
+    const elBtnSalvar = document.getElementById('btnSalvar');
+    const elStatusUsuario = document.getElementById('statusUsuario');
+
+    // Função de segurança contra injeção de HTML
+    function escaparHTML(texto) {
+      const div = document.createElement('div');
+      div.textContent = texto;
+      return div.innerHTML;
+    }
+
+    // ==========================================
+    // RENDERIZAÇÃO E INTERAÇÃO DO USUÁRIO
+    // ==========================================
+    function renderizarItens() {
+      elItensContainer.innerHTML = '';
+      ITENS_CEIA.forEach(item => {
+        const selecionado = minhaLista.includes(item);
+        const label = document.createElement('label');
+        label.className = 'item-option' + (selecionado ? ' selected' : '');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = item;
+        checkbox.checked = selecionado;
+
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) {
+            if (!minhaLista.includes(item)) minhaLista.push(item);
+          } else {
+            minhaLista = minhaLista.filter(i => i !== item);
+          }
+          renderizarItens();
+          atualizarBoxRefri();
+        });
+
+        const span = document.createElement('span');
+        span.textContent = item + (item === ITEM_REFRIGERANTE ? ' 🥤' : '');
+
+        label.appendChild(checkbox);
+        label.appendChild(span);
+        elItensContainer.appendChild(label);
+      });
+    }
+
+    function atualizarBoxRefri() {
+      if (minhaLista.includes(ITEM_REFRIGERANTE)) {
+        elRefriBox.classList.add('visivel');
+      } else {
+        elRefriBox.classList.remove('visivel');
+        elQtdRefri.value = '';
+      }
+    }
+
+    function carregarDadosLocais() {
+      const nomeSalvo = localStorage.getItem('meuNome');
+      const listaSalva = localStorage.getItem('minhaLista');
+      const qtdSalva = localStorage.getItem('qtdRefri');
+
+      if (nomeSalvo) elNome.value = nomeSalvo;
+      if (listaSalva) {
+        try {
+          const parsed = JSON.parse(listaSalva);
+          if (Array.isArray(parsed)) minhaLista = parsed;
+        } catch (e) {
+          minhaLista = [];
+        }
+      }
+      if (qtdSalva) elQtdRefri.value = qtdSalva;
+
+      renderizarItens();
+      atualizarBoxRefri();
+    }
+
+    async function salvarContribuicao() {
+      const nome = elNome.value.trim();
+      const qtdRefri = elQtdRefri.value;
+
+      if (!nome) {
+        alert('⚠️ Por favor, digite seu nome!');
+        elNome.focus();
+        return;
+      }
+      if (minhaLista.length === 0) {
+        alert('⚠️ Selecione pelo menos 1 item da ceia!');
+        return;
+      }
+      if (minhaLista.includes(ITEM_REFRIGERANTE) && !qtdRefri) {
+        alert('⚠️ Selecione a quantidade de refrigerante!');
+        elQtdRefri.focus();
+        return;
+      }
+
+      const dados = {
+        idUsuario: idUsuario,
+        nome: nome,
+        itens: [...minhaLista],
+        qtdRefri: minhaLista.includes(ITEM_REFRIGERANTE) ? qtdRefri : null,
+        atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      elBtnSalvar.disabled = true;
+      elStatusUsuario.className = 'status-msg';
+      elStatusUsuario.textContent = '🔄 Salvando no banco de dados...';
+
+      try {
+        await db.collection(COLECAO).doc(idUsuario).set(dados);
+
+        localStorage.setItem('meuNome', nome);
+        localStorage.setItem('minhaLista', JSON.stringify(minhaLista));
+        localStorage.setItem('qtdRefri', dados.qtdRefri || '');
+
+        elStatusUsuario.className = 'status-msg ok';
+        elStatusUsuario.textContent = '✅ Contribuição salva com sucesso!';
+        alert(`✅ Obrigado, ${nome}! Sua escolha foi registrada.`);
+      } catch (erro) {
+        console.error('Erro ao salvar no Firestore:', erro);
+        elStatusUsuario.className = 'status-msg erro';
+        elStatusUsuario.textContent = '❌ Falha ao salvar: ' + erro.message;
+        alert('❌ Não foi possível salvar.\nMotivo: ' + erro.message);
+      } finally {
+        elBtnSalvar.disabled = false;
+      }
+    }
+
+    // ==========================================
+    // SINCRONIZAÇÃO EM TEMPO REAL E ADMIN
+    // ==========================================
+    function iniciarEscutaTempoReal() {
+      if (!db) return;
+
+      db.collection(COLECAO).onSnapshot(
+        (snapshot) => {
+          const lista = [];
+          snapshot.forEach((doc) => {
+            lista.push({ docId: doc.id, ...doc.data() });
+          });
+
+          // Ordena por nome no próprio navegador (evita precisar de índice no Firestore)
+          lista.sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+          dadosAtuais = lista;
+
+          if (adminLogado) {
+            renderizarPainelAdmin();
+          }
+        },
+        (erro) => {
+          console.error('Erro na sincronização em tempo real:', erro);
+          document.getElementById('statusAdminSync').textContent = '❌ Erro de conexão: ' + erro.message;
+        }
+      );
+    }
+
+    function renderizarPainelAdmin() {
+      const containerLista = document.getElementById('listaCompleta');
+      const containerResumo = document.getElementById('resumoTags');
+      const statusSync = document.getElementById('statusAdminSync');
+
+      statusSync.textContent = `📊 ${dadosAtuais.length} pessoa(s) confirmada(s) • Atualizado às ${new Date().toLocaleTimeString('pt-BR')}`;
+
+      if (dadosAtuais.length === 0) {
+        containerResumo.innerHTML = '<span style="color:#6b7280;font-size:0.85rem;">Nenhum item ainda.</span>';
+        containerLista.innerHTML = '<div class="empty">Ainda ninguém contribuiu. Compartilhe o link com a família!</div>';
+        return;
+      }
+
+      // 1. Calcula o resumo geral dos itens
+      const contagemItens = {};
+      dadosAtuais.forEach(p => {
+        (p.itens || []).forEach(item => {
+          contagemItens[item] = (contagemItens[item] || 0) + 1;
+        });
+      });
+
+      containerResumo.innerHTML = Object.entries(contagemItens)
+        .sort((a, b) => b[1] - a[1])
+        .map(([item, qtd]) => `<span class="resumo-tag">${qtd}x ${escaparHTML(item)}</span>`)
+        .join('');
+
+      // 2. Renderiza cada pessoa
+      containerLista.innerHTML = dadosAtuais.map(p => {
+        const itensHTML = (p.itens || []).map(i => {
+          if (i === ITEM_REFRIGERANTE && p.qtdRefri) {
+            return `<span class="tag-item destaque">✅ ${escaparHTML(i)}: ${escaparHTML(p.qtdRefri)}</span>`;
+          }
+          return `<span class="tag-item">✅ ${escaparHTML(i)}</span>`;
+        }).join('');
+
+        return `
+          <div class="pessoa-block">
+            <div class="pessoa-topo">
+              <div class="pessoa-nome">🎅 ${escaparHTML(p.nome || 'Sem nome')}</div>
+              <button type="button" class="btn-remover-pessoa" onclick="removerPessoa('${escaparHTML(p.docId)}', '${escaparHTML(p.nome || '')}')">Excluir</button>
+            </div>
+            <div class="pessoa-itens">${itensHTML}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function removerPessoa(docId, nome) {
+      if (!confirm(`Deseja remover a contribuição de "${nome}"?`)) return;
+      try {
+        await db.collection(COLECAO).doc(docId).delete();
+      } catch (erro) {
+        alert('Erro ao remover: ' + erro.message);
+      }
+    }
+
+    function entrarAdmin() {
+      const senhaInput = document.getElementById('inputSenhaAdmin');
+      if (senhaInput.value === SENHA_ADMIN) {
+        adminLogado = true;
+        senhaInput.value = '';
+        document.getElementById('loginAdmin').classList.add('hidden');
+        document.getElementById('painelAdmin').classList.remove('hidden');
+        
+        const badge = document.getElementById('badgeAdmin');
+        badge.textContent = 'Admin ✅';
+        badge.classList.add('online');
+
+        renderizarPainelAdmin();
+      } else {
+        alert('❌ Senha incorreta!');
+      }
+    }
+
+    function sairAdmin() {
+      adminLogado = false;
+      document.getElementById('loginAdmin').classList.remove('hidden');
+      document.getElementById('painelAdmin').classList.add('hidden');
+      
+      const badge = document.getElementById('badgeAdmin');
+      badge.textContent = 'Desconectado';
+      badge.classList.remove('online');
+    }
+
+    function gerarTextoWhatsApp() {
+      if (dadosAtuais.length === 0) {
+        return '🎇🍾 Lista dos itens — ainda sem contribuições!';
+      }
+
+      let texto = '🎇🍾 *LISTA De Reveillon Em Familia* \n\n';
+      dadosAtuais.forEach(p => {
+        texto += `🎅 *${p.nome}*\n`;
+        (p.itens || []).forEach(i => {
+          if (i === ITEM_REFRIGERANTE && p.qtdRefri) {
+            texto += `  ✅ ${i}: ${p.qtdRefri}\n`;
+          } else {
+            texto += `  ✅ ${i}\n`;
+          }
+        });
+        texto += '\n';
+      });
+      texto += `—\nAtualizado em: ${new Date().toLocaleString('pt-BR')}\n❤️ Feliz Ano Novo!🍾`;
+      return texto;
+    }
+
+    async function limparTudo() {
+      if (!confirm('⚠️ ATENÇÃO: Isso vai apagar TODAS as contribuições da lista. Continuar?')) return;
+      try {
+        const snapshot = await db.collection(COLECAO).get();
+        const batch = db.batch();
+        snapshot.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        alert('🗑️ Lista limpa com sucesso!');
+      } catch (erro) {
+        alert('❌ Erro ao limpar lista: ' + erro.message);
+      }
+    }
+
+    // ==========================================
+    // EVENTOS INICIAIS
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      carregarDadosLocais();
+      iniciarEscutaTempoReal();
+
+      elBtnSalvar.addEventListener('click', salvarContribuicao);
+      document.getElementById('btnEntrarAdmin').addEventListener('click', entrarAdmin);
+      document.getElementById('inputSenhaAdmin').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') entrarAdmin();
+      });
+      document.getElementById('btnSairAdmin').addEventListener('click', sairAdmin);
+      document.getElementById('btnLimparTudo').addEventListener('click', limparTudo);
+
+      document.getElementById('btnWhatsApp').addEventListener('click', () => {
+        const texto = gerarTextoWhatsApp();
+        window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+      });
+
+      document.getElementById('btnCopiar').addEventListener('click', async () => {
+        const texto = gerarTextoWhatsApp();
+        try {
+          await navigator.clipboard.writeText(texto);
+          alert('📋 Lista copiada para a área de transferência!');
+        } catch (e) {
+          alert(texto);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
